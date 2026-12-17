@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
           OR: [
             { name: { contains: q, mode: 'insensitive' as const } },
             { sku: { contains: q, mode: 'insensitive' as const } },
+            { barcode: { contains: q, mode: 'insensitive' as const } },
           ],
         }
       : { isActive: true };
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
         id: true,
         name: true,
         sku: true,
+        barcode: true,
         stock: true,
       },
       orderBy: { name: 'asc' },
@@ -43,9 +45,9 @@ export async function GET(request: NextRequest) {
     const sb = createAdminClient();
     if (sb) {
       try {
-        let query = sb.from('products').select('id, name, sku, stock').eq('isActive', true);
+        let query = sb.from('products').select('id, name, sku, barcode, stock').eq('isActive', true);
         if (q) {
-          query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%`);
+          query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%,barcode.ilike.%${q}%`);
         }
         const { data } = await query.order('name', { ascending: true }).limit(limit);
         return NextResponse.json({ products: data || [] });

@@ -18,8 +18,15 @@ export const productSpecificationSchema = z.object({
 });
 
 export const productImageSchema = z.object({
-  url: z.string().url('Image URL must be valid'),
-  altText: z.string().optional(),
+  id: z.string().optional(),
+  url: z
+    .string()
+    .min(1, 'Image URL is required')
+    .refine(
+      (val) => /^https?:\/\/.+/i.test(val) || /^\/[a-zA-Z0-9._\-\/]+$/.test(val),
+      'Image URL must be valid'
+    ),
+  altText: z.string().max(200).optional().nullable(),
   isPrimary: z.boolean().default(false),
   sortOrder: z.number().int().default(0),
 });
@@ -39,7 +46,10 @@ export const productCreateSchema = z.object({
     .min(2, 'Slug must be at least 2 characters')
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lower-case alphanumeric with dashes'),
   sku: z.string().min(3, 'SKU must be at least 3 characters'),
-  barcode: z.string().optional().nullable(),
+  barcode: z.preprocess(
+    (val) => (typeof val === 'string' ? val.trim() || null : val ?? null),
+    z.string().max(100, 'Barcode cannot exceed 100 characters').nullable().optional()
+  ),
   description: z.string().min(10, 'Description must be at least 10 characters'),
   sellingPrice: z.number().positive('Selling price must be greater than 0'),
   compareAtPrice: z.number().positive().optional().nullable(),

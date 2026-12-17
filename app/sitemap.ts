@@ -2,21 +2,23 @@ import { MetadataRoute } from 'next';
 import prisma from '@/lib/db';
 import { createAdminClient } from '@/lib/supabase/admin';
 
-export const revalidate = 86400; // Cache sitemap at Vercel Edge for 24 hours
+export const revalidate = 86400; // Cache sitemap at Edge for 24 hours
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.APP_URL || 'https://trustcomputermb.com';
+  const baseUrl = (process.env.APP_URL || 'https://trustcomputermb.com').replace(/\/+$/, '');
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${baseUrl}`, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
-    { url: `${baseUrl}/moulvibazar`, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
     { url: `${baseUrl}/products`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/categories`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${baseUrl}/moulvibazar`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/services`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${baseUrl}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/track-order`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.6 },
     { url: `${baseUrl}/policies/delivery`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
     { url: `${baseUrl}/policies/warranty`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${baseUrl}/policies/returns`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.4 },
     { url: `${baseUrl}/policies/terms`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.4 },
     { url: `${baseUrl}/policies/privacy`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.4 },
   ];
@@ -49,13 +51,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       categories = catsRes.data || [];
     }
 
-    const productUrls: MetadataRoute.Sitemap = products.map((p) => ({
-      url: `${baseUrl}/products/${p.slug}`,
-      lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    }));
-
     const categoryUrls: MetadataRoute.Sitemap = categories.map((c) => ({
       url: `${baseUrl}/categories/${c.slug}`,
       lastModified: c.updatedAt ? new Date(c.updatedAt) : new Date(),
@@ -63,7 +58,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
-    return [...staticPages, ...categoryUrls, ...productUrls];
+    const productUrls: MetadataRoute.Sitemap = products.map((p) => ({
+      url: `${baseUrl}/products/${p.slug}`,
+      lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    }));
+
+    const seen = new Set<string>();
+    const combined: MetadataRoute.Sitemap = [];
+    for (const entry of [...staticPages, ...categoryUrls, ...productUrls]) {
+      if (!seen.has(entry.url)) {
+        seen.add(entry.url);
+        combined.push(entry);
+      }
+    }
+
+    return combined;
   } catch (error) {
     console.error('Sitemap generation error:', error);
     return staticPages;

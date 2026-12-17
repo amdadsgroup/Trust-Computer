@@ -6,11 +6,13 @@ import {
   getWebSiteSchema,
   getBreadcrumbSchema,
   getFAQSchema,
+  getProductSchema,
+  buildNaturalProductMetaDescription,
 } from '@/lib/seo';
 import fs from 'fs';
 import path from 'path';
 
-describe('Trust Computer - Moulvibazar Local SEO Module', () => {
+describe('Trust Computer - Balanced SEO & Structured Data Module', () => {
   describe('1. NAP & Business Identity Consistency', () => {
     it('should have exact official business name and address in Kusumbagh Moulvibazar', () => {
       expect(business.officialFullName).toBe('Trust Computer-Moulvibazar');
@@ -35,9 +37,9 @@ describe('Trust Computer - Moulvibazar Local SEO Module', () => {
     });
   });
 
-  describe('2. Schema.org LocalBusiness Structured Data', () => {
-    it('should generate valid LocalBusiness / ComputerStore schema', () => {
-      const schema = getLocalBusinessSchema();
+  describe('2. Schema.org Organization, LocalBusiness & Product Structured Data', () => {
+    it('should generate concise, accurate LocalBusiness / ComputerStore schema without bloated nested departments', () => {
+      const schema: any = getLocalBusinessSchema();
       expect(schema['@context']).toBe('https://schema.org');
       expect(schema['@type']).toBe('ComputerStore');
       expect(schema['@id']).toBe('https://trustcomputermb.com/#store');
@@ -52,22 +54,20 @@ describe('Trust Computer - Moulvibazar Local SEO Module', () => {
       expect(schema.geo['@type']).toBe('GeoCoordinates');
       expect(schema.geo.latitude).toBe(24.4829);
       expect(schema.geo.longitude).toBe(91.7649);
-      expect(schema.openingHoursSpecification).toBeDefined();
       expect(schema.openingHoursSpecification[0].opens).toBe('10:00');
       expect(schema.openingHoursSpecification[0].closes).toBe('21:00');
+      expect(schema.department).toBeUndefined();
     });
 
     it('should NOT contain personal names or fake branches in LocalBusiness schema', () => {
       const schemaString = JSON.stringify(getLocalBusinessSchema());
-      // Prompt specifically mandated: "Do NOT add the owner's personal name"
       expect(schemaString).not.toContain('Shiblu');
       expect(schemaString).not.toContain('Ahmed');
-      // No fake branches
       expect(schemaString).not.toContain('Branch 2');
       expect(schemaString).not.toContain('Dhaka Branch');
     });
 
-    it('should generate valid Organization, WebSite, and FAQ schemas', () => {
+    it('should generate valid Organization, WebSite, Breadcrumb, and FAQ schemas', () => {
       const org = getOrganizationSchema();
       expect(org['@type']).toBe('Organization');
       expect(org.contactPoint.length).toBeGreaterThanOrEqual(2);
@@ -76,84 +76,172 @@ describe('Trust Computer - Moulvibazar Local SEO Module', () => {
       expect(website['@type']).toBe('WebSite');
       expect(website.potentialAction['@type']).toBe('SearchAction');
 
+      const bc = getBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Products', url: '/products' },
+      ]);
+      expect(bc['@type']).toBe('BreadcrumbList');
+      expect(bc.itemListElement).toHaveLength(2);
+
       const faq = getFAQSchema([
         { question: 'Where is Trust Computer?', answer: 'T.S Plaza, Kusumbagh, Moulvibazar' },
       ]);
       expect(faq['@type']).toBe('FAQPage');
       expect(faq.mainEntity.length).toBe(1);
     });
-  });
 
-  describe('3. Moulvibazar Local Landing Page (/moulvibazar)', () => {
-    it('should have the /moulvibazar page file created and properly structured', () => {
-      const pagePath = path.join(process.cwd(), 'app', '(store)', 'moulvibazar', 'page.tsx');
-      expect(fs.existsSync(pagePath)).toBe(true);
+    it('should generate accurate Product schema with primary image first, optional GTIN, and zero fake ratings', () => {
+      const schemaNoReviews = getProductSchema(
+        {
+          name: 'Samsung 980 500GB PCIe 3.0 NVMe M.2 SSD',
+          slug: 'samsung-980-500gb-nvme-ssd',
+          sku: 'MZ-V8V500BW',
+          barcode: '8806090545931',
+          description: 'Fast NVMe M.2 internal SSD for desktops and laptops.',
+          sellingPrice: 5800,
+          stock: 12,
+          brand: { name: 'Samsung' },
+          category: { name: 'Laptop & Computer' },
+          images: [
+            { url: 'https://example.com/secondary.webp', isPrimary: false, sortOrder: 0 },
+            { url: 'https://example.com/primary.webp', isPrimary: true, sortOrder: 1 },
+          ],
+        },
+        { averageRating: 0, totalReviews: 0 }
+      );
 
-      const content = fs.readFileSync(pagePath, 'utf-8');
-      // SEO Title & H1
-      expect(content).toContain('Kusumbagh IT & CCTV Showroom');
-      // Real Location
-      expect(content).toContain('T.S Plaza');
-      expect(content).toContain('Kusumbagh');
-      // Hotlines
-      expect(content).toContain('01797854836');
-      expect(content).toContain('01608346407');
-      // Structured Data
-      expect(content).toContain('JsonLd');
-      expect(content).toContain('getLocalBusinessSchema');
-      expect(content).toContain('getFAQSchema');
-      // Products & Services
-      expect(content).toContain('Laptops & Notebooks');
-      expect(content).toContain('Desktop Computers');
-      expect(content).toContain('CCTV Camera');
-      expect(content).toContain('Networking & Wi-Fi Routers');
+      expect(schemaNoReviews['@type']).toBe('Product');
+      expect(schemaNoReviews.sku).toBe('MZ-V8V500BW');
+      expect(schemaNoReviews.gtin).toBe('8806090545931');
+      expect(schemaNoReviews.brand).toEqual({ '@type': 'Brand', name: 'Samsung' });
+      expect(schemaNoReviews.image[0]).toBe('https://example.com/primary.webp');
+      expect(schemaNoReviews.offers.availability).toBe('https://schema.org/InStock');
+      // Must NOT emit fake aggregateRating when there are 0 reviews
+      expect(schemaNoReviews.aggregateRating).toBeUndefined();
+
+      const schemaWithRealReviews = getProductSchema(
+        {
+          name: 'TP-Link Archer C6 Router',
+          slug: 'tp-link-archer-c6',
+          sku: 'ARCHER-C6',
+          barcode: null,
+          description: 'Dual-band AC1200 Gigabit Wi-Fi router.',
+          sellingPrice: 3650,
+          stock: 0,
+        },
+        { averageRating: 4.8, totalReviews: 5 }
+      );
+      expect(schemaWithRealReviews.gtin).toBeUndefined();
+      expect(schemaWithRealReviews.mpn).toBeUndefined();
+      expect(schemaWithRealReviews.offers.availability).toBe('https://schema.org/OutOfStock');
+      expect(schemaWithRealReviews.aggregateRating).toEqual({
+        '@type': 'AggregateRating',
+        ratingValue: '4.8',
+        reviewCount: 5,
+        bestRating: '5',
+        worstRating: '1',
+      });
     });
   });
 
-  describe('4. Product & Category Local SEO', () => {
-    it('should verify category page generates Moulvibazar specific SEO titles', async () => {
-      const categoryPagePath = path.join(process.cwd(), 'app', '(store)', 'categories', '[slug]', 'page.tsx');
-      const content = fs.readFileSync(categoryPagePath, 'utf-8');
-      expect(content).toContain('Laptops & Computers | Trust Computer Moulvibazar');
-      expect(content).toContain('CCTV Camera Price in Moulvibazar');
-      expect(content).toContain('Computer Accessories in Moulvibazar');
-      expect(content).toContain('Monitor Price in Moulvibazar');
-      expect(content).toContain('Router & Networking Price in Moulvibazar');
+  describe('3. Natural Product & Category Metadata (No Forced Location Stuffing or Duplicate Titles)', () => {
+    it('builds natural product meta descriptions without forcing "Moulvibazar" boilerplate', () => {
+      const desc = buildNaturalProductMetaDescription({
+        name: 'Asus VP228HE 21.5" Full HD Monitor',
+        description:
+          'Crisp 21.5-inch Full HD 1080p LED monitor with 1ms response time, HDMI and VGA connectivity, and Asus Eye Care technology.',
+        sellingPrice: 12500,
+        brand: { name: 'Asus' },
+      });
+
+      expect(desc).toContain('21.5-inch Full HD 1080p LED monitor');
+      expect(desc.toLowerCase()).not.toContain('moulvibazar');
+      expect(desc.length).toBeLessThanOrEqual(165);
+
+      // Even when product description equals product name, fallback description does not force location stuffing
+      const shortDesc = buildNaturalProductMetaDescription({
+        name: 'A4Tech FG10 Wireless Mouse',
+        description: 'A4Tech FG10 Wireless Mouse',
+        sellingPrice: 850,
+        warrantyInfo: '1 Year Warranty',
+      });
+      expect(shortDesc).toContain('৳850');
+      expect(shortDesc.toLowerCase()).not.toContain('moulvibazar');
     });
 
-    it('should verify product page mentions Moulvibazar local showroom availability', () => {
+    it('verifies product detail page uses natural title, canonical URL, and removes repeated SEO paragraph', () => {
       const productPagePath = path.join(process.cwd(), 'app', '(store)', 'products', '[slug]', 'page.tsx');
       const content = fs.readFileSync(productPagePath, 'utf-8');
-      expect(content).toContain('Price in Moulvibazar | Trust Computer');
-      expect(content).toContain('Moulvibazar Showroom Availability');
-      expect(content).toContain('Kusumbagh');
-      expect(content).toContain('01797854836');
+
+      expect(content).toContain('canonical: canonicalPath');
+      expect(content).toContain('buildNaturalProductMetaDescription');
+      expect(content).not.toContain('Price in Moulvibazar | Trust Computer');
+      expect(content).not.toContain('Moulvibazar Showroom Availability');
+    });
+
+    it('verifies child pages avoid duplicate "| Trust Computer-Moulvibazar" title suffixes and include canonicals', () => {
+      const layoutContent = fs.readFileSync(path.join(process.cwd(), 'app', 'layout.tsx'), 'utf-8');
+      expect(layoutContent).toContain("template: '%s | Trust Computer'");
+
+      const pagesToCheck = [
+        path.join(process.cwd(), 'app', '(store)', 'products', 'page.tsx'),
+        path.join(process.cwd(), 'app', '(store)', 'categories', 'page.tsx'),
+        path.join(process.cwd(), 'app', '(store)', 'categories', '[slug]', 'page.tsx'),
+        path.join(process.cwd(), 'app', '(store)', 'about', 'page.tsx'),
+        path.join(process.cwd(), 'app', '(store)', 'contact', 'page.tsx'),
+        path.join(process.cwd(), 'app', '(store)', 'services', 'page.tsx'),
+        path.join(process.cwd(), 'app', '(store)', 'moulvibazar', 'page.tsx'),
+      ];
+
+      for (const p of pagesToCheck) {
+        const content = fs.readFileSync(p, 'utf-8');
+        expect(content).toContain('canonical:');
+        expect(content).not.toContain('| Trust Computer-Moulvibazar');
+      }
+    });
+
+    it('does not duplicate global LocalBusiness schema on /moulvibazar or /contact pages', () => {
+      const mbContent = fs.readFileSync(
+        path.join(process.cwd(), 'app', '(store)', 'moulvibazar', 'page.tsx'),
+        'utf-8'
+      );
+      const contactContent = fs.readFileSync(
+        path.join(process.cwd(), 'app', '(store)', 'contact', 'page.tsx'),
+        'utf-8'
+      );
+
+      expect(mbContent).toContain('Kusumbagh IT & CCTV Showroom');
+      expect(mbContent).toContain('getFAQSchema');
+      expect(mbContent).toContain('getBreadcrumbSchema');
+      expect(mbContent).not.toContain('getLocalBusinessSchema');
+      expect(contactContent).not.toContain('getLocalBusinessSchema');
     });
   });
 
-  describe('5. Sitemap & Robots Indexing Readiness', () => {
-    it('should include /moulvibazar in sitemap.xml', async () => {
-      const sitemapPath = path.join(process.cwd(), 'app', 'sitemap.ts');
-      const content = fs.readFileSync(sitemapPath, 'utf-8');
-      expect(content).toContain('/moulvibazar');
-      expect(content).toContain('/services');
+  describe('4. Sitemap, Robots & Showroom Navigation', () => {
+    it('includes key public routes in sitemap.ts and allows crawling in robots.ts', () => {
+      const sitemapContent = fs.readFileSync(path.join(process.cwd(), 'app', 'sitemap.ts'), 'utf-8');
+      expect(sitemapContent).toContain('/products');
+      expect(sitemapContent).toContain('/categories');
+      expect(sitemapContent).toContain('/moulvibazar');
+      expect(sitemapContent).toContain('/services');
+
+      const robotsContent = fs.readFileSync(path.join(process.cwd(), 'app', 'robots.ts'), 'utf-8');
+      expect(robotsContent).toContain("allow: '/'");
+      expect(robotsContent).toContain("disallow:");
+      expect(robotsContent).toContain('/admin/');
+      expect(robotsContent).toContain('sitemap.xml');
     });
 
-    it('should verify robots.txt allows /moulvibazar', () => {
-      const robotsPath = path.join(process.cwd(), 'app', 'robots.ts');
-      const content = fs.readFileSync(robotsPath, 'utf-8');
-      expect(content).toContain("allow: '/'");
-      expect(content).toContain('sitemap.xml');
-    });
-  });
-
-  describe('6. Sitewide Internal Linking to /moulvibazar', () => {
-    it('should link to /moulvibazar in Header and Footer', () => {
-      const headerPath = path.join(process.cwd(), 'components', 'layout', 'Header.tsx');
-      const footerPath = path.join(process.cwd(), 'components', 'layout', 'Footer.tsx');
-
-      const headerContent = fs.readFileSync(headerPath, 'utf-8');
-      const footerContent = fs.readFileSync(footerPath, 'utf-8');
+    it('preserves showroom links in Header and Footer', () => {
+      const headerContent = fs.readFileSync(
+        path.join(process.cwd(), 'components', 'layout', 'Header.tsx'),
+        'utf-8'
+      );
+      const footerContent = fs.readFileSync(
+        path.join(process.cwd(), 'components', 'layout', 'Footer.tsx'),
+        'utf-8'
+      );
 
       expect(headerContent).toContain('href="/moulvibazar"');
       expect(footerContent).toContain('href="/moulvibazar"');

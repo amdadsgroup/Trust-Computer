@@ -90,7 +90,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
               type="text"
               name="search"
               defaultValue={sp.search || ''}
-              placeholder="Search by product name or SKU..."
+              placeholder="Search by product name, SKU, or barcode..."
               className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs outline-none focus:border-brand transition"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -221,6 +221,11 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
 
                       <td className="py-3 px-4">
                         <div className="font-mono text-slate-700 font-bold">{p.sku}</div>
+                        {p.barcode && (
+                          <div className="font-mono text-[10px] text-slate-500">
+                            Barcode: {p.barcode}
+                          </div>
+                        )}
                         <div className="text-[11px] text-slate-400">{p.category?.name}</div>
                       </td>
 
