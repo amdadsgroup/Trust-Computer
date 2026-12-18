@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import dynamic from 'next/dynamic';
-import { Inter } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -18,14 +17,6 @@ const NavigationProgress = dynamic(() => import('@/components/ui/NavigationProgr
   ssr: false,
 });
 
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-inter',
-  weight: ['400', '600', '700', '800'],
-});
-
-
 export const viewport: Viewport = {
   themeColor: '#2A3B97',
   width: 'device-width',
@@ -37,21 +28,17 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Trust Computer-Moulvibazar | - Your Trust, Our Technology -',
-    template: '%s | Trust Computer-Moulvibazar',
+    default: 'Trust Computer — Computers, Laptops & CCTV in Moulvibazar',
+    template: '%s | Trust Computer',
   },
   description:
-    '- Your Trust, Our Technology - | Trust Computer-Moulvibazar is your trusted destination for quality computers, laptops, components, and CCTV surveillance systems in Moulvibazar. T.S Plaza (2nd Floor), Kusumbagh, Moulvibazar. Hotline: 01797854836.',
+    'Genuine laptops, desktop computers, components, networking equipment, and CCTV security systems at Trust Computer, T.S Plaza (2nd Floor), Kusumbagh, Moulvibazar.',
   keywords: [
+    'Trust Computer',
     'Trust Computer Moulvibazar',
-    'Trust Computer Kusumbagh',
-    'CCTV camera Moulvibazar',
-    'CCTV showroom Moulvibazar',
-    'IT hardware Moulvibazar',
-    'Hikvision Moulvibazar',
-    'Dahua Moulvibazar',
-    'Networking Moulvibazar',
-    'Trust Computer Bangladesh',
+    'computers and laptops',
+    'CCTV security systems',
+    'networking and PC components',
   ],
   authors: [{ name: 'Trust Computer-Moulvibazar' }],
   manifest: '/manifest.webmanifest',
@@ -70,17 +57,17 @@ export const metadata: Metadata = {
     apple: '/brand/apple-touch-icon.png',
   },
   openGraph: {
-    title: 'Trust Computer-Moulvibazar | - Your Trust, Our Technology -',
+    title: 'Trust Computer — Computers, Laptops & CCTV in Moulvibazar',
     description:
-      '- Your Trust, Our Technology - | Quality computers, laptops, components, and CCTV surveillance systems in Moulvibazar. T.S Plaza (2nd Floor), Kusumbagh, Moulvibazar.',
+      'Genuine computers, laptops, PC components, networking hardware, and CCTV surveillance systems at Trust Computer, Kusumbagh, Moulvibazar.',
     url: 'https://trustcomputermb.com',
-    siteName: 'Trust Computer-Moulvibazar',
+    siteName: 'Trust Computer',
     images: [
       {
         url: '/brand/trust-computer-logo.png',
         width: 1024,
         height: 215,
-        alt: 'Trust Computer-Moulvibazar Logo',
+        alt: 'Trust Computer Logo',
       },
     ],
     locale: 'bn_BD',
@@ -112,11 +99,17 @@ export default async function RootLayout({
   ];
 
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en">
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"
+        />
         <JsonLd data={globalSchemas} />
       </head>
-      <body className={`${inter.className} antialiased min-h-screen flex flex-col bg-slate-50 text-slate-900 touch-manipulation`}>
+      <body className="font-sans antialiased min-h-screen flex flex-col bg-slate-50 text-slate-900 touch-manipulation">
         <LanguageProvider>
           <ToastProvider>
             <WishlistProvider>

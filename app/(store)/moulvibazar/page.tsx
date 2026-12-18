@@ -5,7 +5,7 @@ import Image from 'next/image';
 import prisma from '@/lib/db';
 
 import { business, getSalesWhatsAppLink, getServiceWhatsAppLink } from '@/lib/business';
-import { getLocalBusinessSchema, getBreadcrumbSchema, getFAQSchema } from '@/lib/seo';
+import { getBreadcrumbSchema, getFAQSchema } from '@/lib/seo';
 import JsonLd from '@/components/seo/JsonLd';
 import GoogleMapEmbed from '@/components/moulvibazar/GoogleMapEmbed';
 import MoulvibazarFaqAccordion from '@/components/moulvibazar/MoulvibazarFaqAccordion';
@@ -37,39 +37,24 @@ import {
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Trust Computer Kusumbagh Showroom | CCTV, Networking & IT Solutions in Moulvibazar',
+  title: 'Kusumbagh Showroom — Moulvibazar',
   description:
-    'Visit Trust Computer at T.S Plaza (2nd Floor), Kusumbagh, Moulvibazar for genuine CCTV surveillance systems, networking equipment, tech accessories, and expert technical servicing. Hotline: 01797854836.',
-  keywords: [
-    'Trust Computer Kusumbagh',
-    'Trust Computer Moulvibazar showroom',
-    'CCTV camera Moulvibazar',
-    'CCTV showroom Moulvibazar',
-    'Hikvision Dahua Moulvibazar',
-    'monitor price Moulvibazar',
-    'router price Moulvibazar',
-    'SSD price Moulvibazar',
-    'printer price Moulvibazar',
-    'computer service Moulvibazar',
-    'CCTV service Moulvibazar',
-    'IT showroom Moulvibazar',
-    'where to buy CCTV camera in Moulvibazar',
-  ],
+    'Visit Trust Computer at T.S Plaza (2nd Floor), Kusumbagh, Moulvibazar for genuine laptops, desktop components, networking equipment, CCTV systems, and technical servicing.',
   alternates: {
-    canonical: 'https://trustcomputermb.com/moulvibazar',
+    canonical: '/moulvibazar',
   },
   openGraph: {
-    title: 'Trust Computer Kusumbagh Showroom | CCTV, Networking & IT Solutions in Moulvibazar',
+    title: 'Kusumbagh Showroom — Moulvibazar | Trust Computer',
     description:
-      'Visit Trust Computer at T.S Plaza, Kusumbagh, Moulvibazar for genuine CCTV cameras, networking gear, IT hardware, and technical servicing.',
-    url: 'https://trustcomputermb.com/moulvibazar',
-    siteName: 'Trust Computer-Moulvibazar',
+      'Visit Trust Computer at T.S Plaza, Kusumbagh, Moulvibazar for genuine computers, CCTV cameras, networking gear, and technical servicing.',
+    url: '/moulvibazar',
+    siteName: 'Trust Computer',
     images: [
       {
         url: '/brand/trust-computer-logo.png',
         width: 1024,
         height: 215,
-        alt: 'Trust Computer Moulvibazar Showroom',
+        alt: 'Trust Computer Kusumbagh Showroom',
       },
     ],
     locale: 'bn_BD',
@@ -132,8 +117,8 @@ export default async function MoulvibazarLandingPage() {
         lowStockThreshold: true,
         warrantyInfo: true,
         images: {
-          select: { url: true, altText: true },
-          orderBy: { sortOrder: 'asc' },
+          select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
           take: 1,
         },
         category: { select: { name: true, slug: true } },
@@ -150,7 +135,6 @@ export default async function MoulvibazarLandingPage() {
   ];
 
   const structuredData = [
-    getLocalBusinessSchema(),
     getBreadcrumbSchema(breadcrumbs),
     getFAQSchema(localFaqs),
   ];
@@ -343,7 +327,7 @@ export default async function MoulvibazarLandingPage() {
             Product Catalog
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-            Products Available at Trust Computer Moulvibazar
+            Products &amp; Categories at Our Showroom
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
             Browse our full range of genuine technology products available for showroom pickup at Kusumbagh or delivery across Moulvibazar.
@@ -535,7 +519,7 @@ export default async function MoulvibazarLandingPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Featured Tech Available in Moulvibazar
+                Featured In-Store Products
               </h2>
               <p className="text-xs text-slate-500">
                 Check current prices and reserve for in-store pickup at Kusumbagh
@@ -707,7 +691,7 @@ export default async function MoulvibazarLandingPage() {
             Local Technology Guides
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-            Buying Guides for Moulvibazar Tech Customers
+            Practical Tech Buying Guides
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
             Honest advice to help you select the right laptop, CCTV setup, and components for your requirements and budget.

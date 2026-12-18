@@ -41,8 +41,14 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
               Edit Product
             </h1>
             <p className="text-xs text-slate-500 font-mono mt-0.5">
-              SKU: <span className="font-bold text-slate-700">{product.sku}</span> &bull; Slug:{' '}
-              <span className="text-slate-600">{product.slug}</span>
+              SKU: <span className="font-bold text-slate-700">{product.sku}</span>
+              {product.barcode ? (
+                <>
+                  {' '}&bull; Barcode:{' '}
+                  <span className="text-slate-700">{product.barcode}</span>
+                </>
+              ) : null}{' '}
+              &bull; Slug: <span className="text-slate-600">{product.slug}</span>
             </p>
           </div>
         </div>

@@ -7,6 +7,8 @@ import ProductCard from '@/components/products/ProductCard';
 import { PackageOpen, ChevronRight, Home, Filter, SlidersHorizontal, Check, ShieldCheck } from 'lucide-react';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_CATEGORIES } from '@/lib/categories';
+import JsonLd from '@/components/seo/JsonLd';
+import { getBreadcrumbSchema } from '@/lib/seo';
 
 import { edgeCache } from '@/lib/cache-edge';
 
@@ -47,8 +49,8 @@ const getCachedCategoryData = edgeCache(
               lowStockThreshold: true,
               warrantyInfo: true,
               images: {
-                select: { url: true, altText: true },
-                orderBy: { sortOrder: 'asc' },
+                select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+                orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
                 take: 1,
               },
               category: { select: { name: true, slug: true } },
@@ -86,20 +88,20 @@ interface CategoryPageProps {
 }
 
 const SLUG_ALIASES: Record<string, { canonical: string; name: string; seoTitle?: string }> = {
-  'desktop-components': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Desktop PC & Components | Trust Computer Moulvibazar' },
-  'laptops-notebooks': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks | Trust Computer Moulvibazar' },
-  'laptops': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks | Trust Computer Moulvibazar' },
-  'laptop': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks | Trust Computer Moulvibazar' },
-  'cctv-surveillance': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV Camera Price in Moulvibazar | Trust Computer' },
-  'cctv-camera': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV Camera Price in Moulvibazar | Trust Computer' },
-  'cctv': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV Camera Price in Moulvibazar | Trust Computer' },
-  'networking-equipment': { canonical: 'networking', name: 'Networking', seoTitle: 'Router & Networking Price in Moulvibazar | Trust Computer' },
-  'routers': { canonical: 'networking', name: 'Networking', seoTitle: 'Router & Networking Price in Moulvibazar | Trust Computer' },
-  'router': { canonical: 'networking', name: 'Networking', seoTitle: 'Router & Networking Price in Moulvibazar | Trust Computer' },
-  'printers-scanners': { canonical: 'computer-accessories', name: 'Computer Accessories', seoTitle: 'Printer & Accessories Price in Moulvibazar | Trust Computer' },
-  'printers': { canonical: 'computer-accessories', name: 'Computer Accessories', seoTitle: 'Printer Price in Moulvibazar | Trust Computer' },
-  'printer': { canonical: 'computer-accessories', name: 'Computer Accessories', seoTitle: 'Printer Price in Moulvibazar | Trust Computer' },
-  'monitors': { canonical: 'monitor', name: 'Monitor', seoTitle: 'Monitor Price in Moulvibazar | Trust Computer' },
+  'desktop-components': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Desktop PCs & Components' },
+  'laptops-notebooks': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks' },
+  'laptops': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks' },
+  'laptop': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks' },
+  'cctv-surveillance': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV & Surveillance Systems' },
+  'cctv-camera': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV Cameras & Recorders' },
+  'cctv': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV & Security Systems' },
+  'networking-equipment': { canonical: 'networking', name: 'Networking', seoTitle: 'Routers & Networking Equipment' },
+  'routers': { canonical: 'networking', name: 'Networking', seoTitle: 'Wi-Fi Routers & Networking' },
+  'router': { canonical: 'networking', name: 'Networking', seoTitle: 'Wi-Fi Routers & Networking' },
+  'printers-scanners': { canonical: 'computer-accessories', name: 'Computer Accessories', seoTitle: 'Printers & Computer Accessories' },
+  'printers': { canonical: 'computer-accessories', name: 'Computer Accessories', seoTitle: 'Printers & Office Peripherals' },
+  'printer': { canonical: 'computer-accessories', name: 'Computer Accessories', seoTitle: 'Printers & Office Peripherals' },
+  'monitors': { canonical: 'monitor', name: 'Monitor', seoTitle: 'Monitors & Displays' },
 };
 
 const DEFAULT_CATEGORY_SLUGS = [
@@ -147,33 +149,36 @@ export async function generateMetadata({ params }: CategoryPageProps) {
   let seoTitle = alias?.seoTitle;
   if (!seoTitle) {
     if (slugLower === 'laptop-computer') {
-      seoTitle = 'Laptops & Computers | Trust Computer Moulvibazar';
+      seoTitle = 'Laptops & Desktop Computers';
     } else if (slugLower === 'cctv-security') {
-      seoTitle = 'CCTV Camera Price in Moulvibazar | Trust Computer';
+      seoTitle = 'CCTV & Security Systems';
     } else if (slugLower === 'computer-accessories') {
-      seoTitle = 'Computer Accessories in Moulvibazar | Trust Computer';
+      seoTitle = 'Computer Accessories & Peripherals';
     } else if (slugLower === 'monitor') {
-      seoTitle = 'Monitor Price in Moulvibazar | Trust Computer';
+      seoTitle = 'Monitors & Displays';
     } else if (slugLower === 'networking') {
-      seoTitle = 'Router & Networking Price in Moulvibazar | Trust Computer';
+      seoTitle = 'Routers & Networking Equipment';
     } else if (slugLower === 'gaming') {
-      seoTitle = 'Gaming PC & Accessories Price in Moulvibazar | Trust Computer';
+      seoTitle = 'Gaming Hardware & Peripherals';
     } else if (slugLower === 'power-electronics') {
-      seoTitle = 'UPS & Power Electronics in Moulvibazar | Trust Computer';
+      seoTitle = 'UPS & Power Electronics';
     } else {
-      seoTitle = `${title} Price in Moulvibazar | Trust Computer`;
+      seoTitle = title;
     }
   }
 
+  const canonicalPath = `/categories/${alias?.canonical || params.slug}`;
+
   return {
     title: seoTitle,
-    description: `Shop authentic ${title} in Moulvibazar at Trust Computer. Genuine brand warranty, best local prices. Showroom at T.S Plaza (2nd Floor), Kusumbagh. Hotline: 01797854836.`,
+    description: `Browse genuine ${title} with official brand warranty, specifications, and current pricing at Trust Computer.`,
     alternates: {
-      canonical: `https://trustcomputermb.com/categories/${alias?.canonical || params.slug}`,
+      canonical: canonicalPath,
     },
     openGraph: {
-      title: seoTitle,
-      description: `Explore authentic ${title} with official warranty at Trust Computer-Moulvibazar showroom at Kusumbagh Point.`,
+      title: `${seoTitle} | Trust Computer`,
+      description: `Explore authentic ${title} with official warranty at Trust Computer.`,
+      url: canonicalPath,
     },
   };
 }
@@ -231,8 +236,8 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
               lowStockThreshold: true,
               warrantyInfo: true,
               images: {
-                select: { url: true, altText: true },
-                orderBy: { sortOrder: 'asc' },
+                select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+                orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
                 take: 1,
               },
               category: { select: { name: true, slug: true } },
@@ -294,8 +299,15 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     return `/categories/${params.slug}${query ? `?${query}` : ''}`;
   };
 
+  const categoryBreadcrumbs = getBreadcrumbSchema([
+    { name: 'Home', url: '/' },
+    { name: 'Products', url: '/products' },
+    { name: category.name, url: `/categories/${aliasInfo?.canonical || params.slug}` },
+  ]);
+
   return (
     <div className="container mx-auto px-4 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <JsonLd data={categoryBreadcrumbs} />
       {/* Breadcrumb Navigation */}
       <nav className="flex items-center gap-1.5 text-xs text-slate-500">
         <Link href="/" className="hover:text-brand-600 flex items-center gap-1">
@@ -326,7 +338,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
             </p>
           ) : (
             <p className="text-slate-200 text-xs sm:text-sm leading-relaxed max-w-xl">
-              Shop authentic {category.name} in Moulvibazar at Trust Computer Kusumbagh Showroom with official warranty and best prices.
+              Explore genuine {category.name} with official manufacturer warranty and verified specifications at Trust Computer.
             </p>
           )}
         </div>

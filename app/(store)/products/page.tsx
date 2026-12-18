@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import prisma from '@/lib/db';
 import {
@@ -16,6 +17,15 @@ import { Filter, SlidersHorizontal, Search, X, ChevronLeft, ChevronRight, Packag
 
 export const revalidate = 300;
 export const maxDuration = 30;
+
+export const metadata: Metadata = {
+  title: 'Products & Hardware Catalog',
+  description:
+    'Browse genuine laptops, desktop components, monitors, networking routers, accessories, and CCTV security cameras with official warranty.',
+  alternates: {
+    canonical: '/products',
+  },
+};
 
 interface ProductsPageProps {
   searchParams: {
@@ -41,8 +51,8 @@ const productSelect = {
   lowStockThreshold: true,
   warrantyInfo: true,
   images: {
-    select: { url: true, altText: true },
-    orderBy: { sortOrder: 'asc' as const },
+    select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+    orderBy: [{ isPrimary: 'desc' as const }, { sortOrder: 'asc' as const }],
     take: 1,
   },
   category: {

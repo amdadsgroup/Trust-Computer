@@ -29,9 +29,12 @@ export const revalidate = 120;
 export const maxDuration = 30;
 
 export const metadata = {
-  title: 'All Product Categories | Trust Computer Moulvibazar',
+  title: 'Product Categories',
   description:
-    'Browse all tech product categories at Trust Computer Moulvibazar. Laptops, Desktops, CCTV Cameras, Networking, Components, Printers & Accessories at best prices.',
+    'Browse laptops, desktop components, monitors, gaming peripherals, networking equipment, power backup, and CCTV security categories at Trust Computer.',
+  alternates: {
+    canonical: '/categories',
+  },
 };
 
 // Map known slugs or names to icons & vibrant theme accents

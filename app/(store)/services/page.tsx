@@ -18,19 +18,11 @@ import {
 import { business, getServiceWhatsAppLink } from '@/lib/business';
 
 export const metadata: Metadata = {
-  title: 'Computer & CCTV Servicing Moulvibazar | Repair & Maintenance',
+  title: 'Computer & CCTV Servicing',
   description:
-    'Professional computer servicing, CCTV camera installation & repair in Moulvibazar. Call Service: 01608346407 or WhatsApp: 8801608346407. T.S Plaza, Kusumbagh, Moulvibazar.',
-  keywords: [
-    'Computer servicing Moulvibazar',
-    'CCTV repair Moulvibazar',
-    'Laptop repair Moulvibazar',
-    'CCTV installation Moulvibazar',
-    'PC maintenance Moulvibazar',
-    'Trust Computer service',
-  ],
+    'Hardware diagnostics, laptop and PC repair, SSD upgrades, and CCTV camera installation at Trust Computer, T.S Plaza, Kusumbagh, Moulvibazar. Service: 01608346407.',
   alternates: {
-    canonical: 'https://trustcomputermb.com/services',
+    canonical: '/services',
   },
 };
 

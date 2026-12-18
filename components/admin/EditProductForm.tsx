@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import Link from 'next/link';
 import { updateProductAction } from '@/app/admin/(dashboard)/products/actions';
 import ProductDeleteButton from '@/components/admin/ProductDeleteButton';
-import { Loader2, AlertCircle, CheckCircle2, Sparkles, ExternalLink, ArrowLeft } from 'lucide-react';
+import ProductImagesManager from '@/components/admin/ProductImagesManager';
+import { Loader2, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 import { DEFAULT_CATEGORIES } from '@/lib/categories-data';
 
 interface EditProductFormProps {
@@ -18,16 +18,15 @@ interface EditProductFormProps {
 export default function EditProductForm({ product, categories, brands }: EditProductFormProps) {
   const router = useRouter();
   const availableCategories = categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+  const submittingRef = useRef(false);
 
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isImageUploading, setIsImageUploading] = useState(false);
 
-  const initialImageUrl = product.images?.[0]?.url || '';
   const [name, setName] = useState(product.name || '');
   const [slug, setSlug] = useState(product.slug || '');
-  const [imageUrl, setImageUrl] = useState(initialImageUrl);
-  const [imageError, setImageError] = useState(false);
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -44,24 +43,33 @@ export default function EditProductForm({ product, categories, brands }: EditPro
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submittingRef.current || isImageUploading) return;
+
+    submittingRef.current = true;
     setError(null);
     setSuccess(null);
     setLoading(true);
 
-    const formData = new FormData(e.currentTarget);
-    const result = await updateProductAction(product.id, formData);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const result = await updateProductAction(product.id, formData);
 
-    if (result && result.error) {
-      setError(result.error);
+      if (result && result.error) {
+        setError(result.error);
+        setLoading(false);
+        submittingRef.current = false;
+      } else {
+        setSuccess('Product updated successfully!');
+        setLoading(false);
+        router.refresh();
+        setTimeout(() => {
+          router.push('/admin/products');
+        }, 600);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to update product.');
       setLoading(false);
-    } else {
-      setSuccess('Product updated successfully!');
-      setLoading(false);
-      router.refresh();
-      // Wait a moment then navigate back to products list
-      setTimeout(() => {
-        router.push('/admin/products');
-      }, 700);
+      submittingRef.current = false;
     }
   };
 
@@ -121,16 +129,15 @@ export default function EditProductForm({ product, categories, brands }: EditPro
         </div>
       </div>
 
-      {/* Row 2: SKU & Barcode */}
+      {/* Row 2: Optional SKU & Optional Barcode */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block font-bold text-slate-700 mb-1.5">SKU Code (Unique) *</label>
+          <label className="block font-bold text-slate-700 mb-1.5">SKU Code (Optional)</label>
           <input
             type="text"
             name="sku"
-            required
-            defaultValue={product.sku}
-            placeholder="DS-2CE10DF0T-F"
+            defaultValue={product.sku || ''}
+            placeholder="Leave blank to keep existing or auto-generate"
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand font-mono transition"
           />
         </div>
@@ -141,7 +148,7 @@ export default function EditProductForm({ product, categories, brands }: EditPro
             type="text"
             name="barcode"
             defaultValue={product.barcode || ''}
-            placeholder="6941264000000"
+            placeholder="Leave blank if unavailable (e.g. 6941264000000)"
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand font-mono transition"
           />
         </div>
@@ -223,8 +230,8 @@ export default function EditProductForm({ product, categories, brands }: EditPro
         </div>
       </div>
 
-      {/* Row 5: Stock & Threshold */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Row 5: Stock, Threshold & Warranty */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block font-bold text-slate-700">Stock Quantity *</label>
@@ -233,7 +240,7 @@ export default function EditProductForm({ product, categories, brands }: EditPro
               className="text-[11px] font-semibold text-brand hover:underline"
               target="_blank"
             >
-              View Inventory Ledger &rarr;
+              Ledger &rarr;
             </Link>
           </div>
           <input
@@ -245,12 +252,12 @@ export default function EditProductForm({ product, categories, brands }: EditPro
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand font-bold text-slate-900 transition"
           />
           <p className="text-[11px] text-slate-400 mt-1">
-            Updating stock will log an automatic adjustment entry in the inventory ledger.
+            Stock changes automatically log to the inventory ledger.
           </p>
         </div>
 
         <div>
-          <label className="block font-bold text-slate-700 mb-1.5">Low Stock Warning Threshold</label>
+          <label className="block font-bold text-slate-700 mb-1.5">Low Stock Threshold</label>
           <input
             type="number"
             name="lowStockThreshold"
@@ -258,43 +265,6 @@ export default function EditProductForm({ product, categories, brands }: EditPro
             min="0"
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand transition"
           />
-        </div>
-      </div>
-
-      {/* Row 6: Image URL & Warranty */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className="block font-bold text-slate-700 mb-1.5">Product Image URL</label>
-          <input
-            type="url"
-            name="imageUrl"
-            value={imageUrl}
-            onChange={(e) => {
-              setImageUrl(e.target.value);
-              setImageError(false);
-            }}
-            placeholder="https://example.com/image.jpg"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand transition"
-          />
-          {imageUrl && !imageError && (
-            <div className="mt-2.5 flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-200">
-              <div className="relative w-14 h-14 bg-white rounded-lg border border-slate-200 overflow-hidden flex-shrink-0">
-                <Image
-                  src={imageUrl}
-                  alt={product.name}
-                  fill
-                  sizes="56px"
-                  className="object-contain p-1"
-                  onError={() => setImageError(true)}
-                  unoptimized
-                />
-              </div>
-              <div className="text-[11px] text-slate-500 truncate">
-                <span className="font-semibold text-slate-700 block">Image Preview</span>
-                <span className="truncate">{imageUrl}</span>
-              </div>
-            </div>
-          )}
         </div>
 
         <div>
@@ -309,6 +279,15 @@ export default function EditProductForm({ product, categories, brands }: EditPro
         </div>
       </div>
 
+      {/* Row 6: Multi-Image Upload, Reorder, Primary Selection & Replacement */}
+      <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white">
+        <ProductImagesManager
+          initialImages={Array.isArray(product.images) ? product.images : []}
+          productName={name || product.name}
+          onUploadingChange={setIsImageUploading}
+        />
+      </div>
+
       {/* Row 7: Description */}
       <div>
         <label className="block font-bold text-slate-700 mb-1.5">Product Detailed Description *</label>
@@ -317,7 +296,7 @@ export default function EditProductForm({ product, categories, brands }: EditPro
           required
           rows={5}
           defaultValue={product.description}
-          placeholder="Write key features, technical specifications, and description here..."
+          placeholder="Write key features, technical specifications, and accurate product details..."
           className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3.5 outline-none focus:border-brand leading-relaxed transition"
         />
       </div>
@@ -386,13 +365,18 @@ export default function EditProductForm({ product, categories, brands }: EditPro
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || isImageUploading}
             className="bg-brand hover:bg-brand-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 text-xs sm:text-sm"
           >
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Saving Changes...</span>
+              </>
+            ) : isImageUploading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Uploading Images...</span>
               </>
             ) : (
               <span>Save Changes</span>

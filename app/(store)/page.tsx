@@ -27,11 +27,13 @@ export const revalidate = 300;
 export const maxDuration = 30;
 
 export const metadata: Metadata = {
-  title: 'Trust Computer-Moulvibazar | CCTV Security, Tech & IT Showroom',
+  title: {
+    absolute: 'Trust Computer — Computers, Laptops, Networking & CCTV in Moulvibazar',
+  },
   description:
-    'Trust Computer-Moulvibazar: Trusted showroom for CCTV camera systems, networking gear, computing hardware, and technical support in Kusumbagh, Moulvibazar. T.S Plaza (2nd Floor). Hotline: 01797854836.',
+    'Shop genuine laptops, desktop PCs, monitors, networking routers, and CCTV security cameras at Trust Computer, Kusumbagh, Moulvibazar.',
   alternates: {
-    canonical: 'https://trustcomputermb.com',
+    canonical: '/',
   },
 };
 
@@ -46,8 +48,8 @@ const homeProductSelect = {
   lowStockThreshold: true,
   warrantyInfo: true,
   images: {
-    select: { url: true, altText: true },
-    orderBy: { sortOrder: 'asc' as const },
+    select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+    orderBy: [{ isPrimary: 'desc' as const }, { sortOrder: 'asc' as const }],
     take: 1,
   },
   category: {

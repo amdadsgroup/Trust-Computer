@@ -186,8 +186,8 @@ export async function getCatalogDefaultProducts(pageSize = 12): Promise<{ produc
           lowStockThreshold: true,
           warrantyInfo: true,
           images: {
-            select: { url: true, altText: true },
-            orderBy: { sortOrder: 'asc' as const },
+            select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+            orderBy: [{ isPrimary: 'desc' as const }, { sortOrder: 'asc' as const }],
             take: 1,
           },
           category: {
@@ -214,15 +214,25 @@ export async function getCatalogDefaultProducts(pageSize = 12): Promise<{ produc
     try {
       const { data, count } = await supabase
         .from('products')
-        .select('id, name, slug, sku, sellingPrice, compareAtPrice, stock, lowStockThreshold, warrantyInfo, category:categories(name, slug), brand:brands(name, slug), images:product_images(url, altText)', { count: 'exact' })
+        .select('id, name, slug, sku, sellingPrice, compareAtPrice, stock, lowStockThreshold, warrantyInfo, category:categories(name, slug), brand:brands(name, slug), images:product_images(url, altText, isPrimary, sortOrder)', { count: 'exact' })
         .eq('isActive', true)
         .order('createdAt', { ascending: false })
         .limit(pageSize);
 
       if (data && data.length > 0) {
+        const formatted = data.map((p: any) => ({
+          ...p,
+          images: Array.isArray(p.images)
+            ? [...p.images].sort(
+                (a: any, b: any) =>
+                  (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) ||
+                  (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+              )
+            : [],
+        }));
         return {
-          products: data as unknown as CatalogProduct[],
-          totalCount: count || data.length,
+          products: formatted as unknown as CatalogProduct[],
+          totalCount: count || formatted.length,
         };
       }
     } catch {
@@ -258,6 +268,7 @@ export async function queryCatalogProducts(params: CatalogQueryParams): Promise<
       where.OR = [
         { name: { contains: params.search, mode: 'insensitive' } },
         { sku: { contains: params.search, mode: 'insensitive' } },
+        { barcode: { contains: params.search, mode: 'insensitive' } },
       ];
     }
     if (params.category) {
@@ -301,8 +312,8 @@ export async function queryCatalogProducts(params: CatalogQueryParams): Promise<
           lowStockThreshold: true,
           warrantyInfo: true,
           images: {
-            select: { url: true, altText: true },
-            orderBy: { sortOrder: 'asc' as const },
+            select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+            orderBy: [{ isPrimary: 'desc' as const }, { sortOrder: 'asc' as const }],
             take: 1,
           },
           category: {
@@ -331,7 +342,8 @@ export async function queryCatalogProducts(params: CatalogQueryParams): Promise<
     filtered = filtered.filter(
       (p) =>
         (p.name && p.name.toLowerCase().includes(q)) ||
-        (p.sku && p.sku.toLowerCase().includes(q))
+        (p.sku && p.sku.toLowerCase().includes(q)) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q))
     );
   }
 
@@ -489,7 +501,7 @@ export async function getCatalogRelatedProducts(categoryId: string, productId: s
       const { data } = await supabase
         .from('products')
         .select(
-          'id, name, slug, sku, sellingPrice, compareAtPrice, stock, lowStockThreshold, warrantyInfo, images:product_images(url, altText, sortOrder), category:categories(name, slug), brand:brands(name, slug)'
+          'id, name, slug, sku, sellingPrice, compareAtPrice, stock, lowStockThreshold, warrantyInfo, images:product_images(url, altText, isPrimary, sortOrder), category:categories(name, slug), brand:brands(name, slug)'
         )
         .eq('categoryId', categoryId)
         .neq('id', productId)
@@ -529,8 +541,8 @@ export async function getCatalogCategoryBySlug(slug: string): Promise<any | null
             lowStockThreshold: true,
             warrantyInfo: true,
             images: {
-              select: { url: true, altText: true },
-              orderBy: { sortOrder: 'asc' as const },
+              select: { url: true, altText: true, isPrimary: true, sortOrder: true },
+              orderBy: [{ isPrimary: 'desc' as const }, { sortOrder: 'asc' as const }],
             },
             category: { select: { name: true, slug: true } },
             brand: { select: { name: true, slug: true } },
@@ -558,7 +570,7 @@ export async function getCatalogCategoryBySlug(slug: string): Promise<any | null
         const { data: prods } = await supabase
           .from('products')
           .select(
-            'id, name, slug, sku, sellingPrice, compareAtPrice, stock, lowStockThreshold, warrantyInfo, images:product_images(url, altText, sortOrder), category:categories(name, slug), brand:brands(name, slug)'
+            'id, name, slug, sku, sellingPrice, compareAtPrice, stock, lowStockThreshold, warrantyInfo, images:product_images(url, altText, isPrimary, sortOrder), category:categories(name, slug), brand:brands(name, slug)'
           )
           .eq('categoryId', cat.id)
           .eq('isActive', true)

@@ -182,6 +182,7 @@ export async function getAdminProductsPageData(sp: {
       where.OR = [
         { name: { contains: searchQuery, mode: 'insensitive' } },
         { sku: { contains: searchQuery, mode: 'insensitive' } },
+        { barcode: { contains: searchQuery, mode: 'insensitive' } },
       ];
     }
 
@@ -191,7 +192,7 @@ export async function getAdminProductsPageData(sp: {
         include: {
           category: { select: { id: true, name: true } },
           brand: { select: { id: true, name: true } },
-          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+          images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1 },
         },
         orderBy: { [sortBy]: sortOrder },
         skip: (currentPage - 1) * pageSize,
@@ -231,7 +232,7 @@ export async function getAdminProductsPageData(sp: {
       let query = sb
         .from('products')
         .select(
-          'id, name, slug, sku, stock, sellingPrice, costPrice, isActive, isFeatured, createdAt, category:categories(id, name), brand:brands(id, name), images:product_images(id, url, isPrimary, sortOrder)',
+          'id, name, slug, sku, barcode, stock, lowStockThreshold, sellingPrice, compareAtPrice, costPrice, isActive, isFeatured, createdAt, category:categories(id, name), brand:brands(id, name), images:product_images(id, url, isPrimary, sortOrder)',
           { count: 'exact' }
         );
 
@@ -242,7 +243,7 @@ export async function getAdminProductsPageData(sp: {
       if (statusFilter === 'out_of_stock') query = query.eq('stock', 0);
       if (statusFilter === 'low_stock') query = query.lte('stock', 3).gt('stock', 0);
       if (searchQuery) {
-        query = query.or(`name.ilike.%${searchQuery}%,sku.ilike.%${searchQuery}%`);
+        query = query.or(`name.ilike.%${searchQuery}%,sku.ilike.%${searchQuery}%,barcode.ilike.%${searchQuery}%`);
       }
 
       const from = (currentPage - 1) * pageSize;
@@ -254,12 +255,22 @@ export async function getAdminProductsPageData(sp: {
         sb.from('brands').select('id, name').order('name', { ascending: true }),
       ]);
 
-      const formattedProducts = (productsRes.data || []).map((p: any) => ({
-        ...p,
-        sellingPrice: Number(p.sellingPrice),
-        costPrice: p.costPrice ? Number(p.costPrice) : null,
-        images: Array.isArray(p.images) ? p.images.slice(0, 1) : [],
-      }));
+      const formattedProducts = (productsRes.data || []).map((p: any) => {
+        const sortedImages = Array.isArray(p.images)
+          ? [...p.images].sort(
+              (a: any, b: any) =>
+                (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) ||
+                (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+            )
+          : [];
+        return {
+          ...p,
+          sellingPrice: Number(p.sellingPrice),
+          compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
+          costPrice: p.costPrice ? Number(p.costPrice) : null,
+          images: sortedImages.slice(0, 1),
+        };
+      });
 
       return {
         products: formattedProducts,

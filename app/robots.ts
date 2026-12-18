@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.APP_URL || 'https://trustcomputermb.com';
+  const baseUrl = (process.env.APP_URL || 'https://trustcomputermb.com').replace(/\/+$/, '');
 
   return {
     rules: [
@@ -21,6 +21,10 @@ export default function robots(): MetadataRoute.Robots {
           '/checkout/*',
           '/cart',
           '/wishlist',
+          '/login',
+          '/register',
+          '/forgot-password',
+          '/reset-password',
         ],
       },
       {

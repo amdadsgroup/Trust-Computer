@@ -19,7 +19,12 @@ export interface ProductCardProps {
     compareAtPrice?: number | string | null;
     stock: number;
     lowStockThreshold?: number;
-    images?: Array<{ url: string; altText?: string | null }>;
+    images?: Array<{
+      url: string;
+      altText?: string | null;
+      isPrimary?: boolean | null;
+      sortOrder?: number | null;
+    }>;
     category?: { name: string; slug: string } | null;
     brand?: { name: string } | null;
     warrantyInfo?: string | null;
@@ -48,7 +53,8 @@ const ProductCard = React.memo(function ProductCard({ product }: ProductCardProp
 
   const isOutOfStock = product.stock <= 0;
   const isLowStock = !isOutOfStock && product.stock <= (product.lowStockThreshold || 3);
-  const primaryImage = product.images?.[0]?.url;
+  const primaryImage =
+    product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
