@@ -129,16 +129,15 @@ export default function EditProductForm({ product, categories, brands }: EditPro
         </div>
       </div>
 
-      {/* Row 2: SKU & Optional Barcode */}
+      {/* Row 2: Optional SKU & Optional Barcode */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block font-bold text-slate-700 mb-1.5">SKU Code (Unique) *</label>
+          <label className="block font-bold text-slate-700 mb-1.5">SKU Code (Optional)</label>
           <input
             type="text"
             name="sku"
-            required
-            defaultValue={product.sku}
-            placeholder="DS-2CE10DF0T-F"
+            defaultValue={product.sku || ''}
+            placeholder="Leave blank to keep existing or auto-generate"
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand font-mono transition"
           />
         </div>

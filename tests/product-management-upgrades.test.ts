@@ -165,6 +165,83 @@ describe('Product Management Upgrades: Optional Barcode, Duplicate Detection & M
       if (withBarcode.success) expect(withBarcode.data.barcode).toBe('6935364020262');
     });
 
+    it('validates and creates/updates products without SKU (omitted or blank SKU auto-generates TC-XXXXXX)', async () => {
+      const noSkuBase = {
+        name: 'A4Tech KRS-85 USB Keyboard',
+        slug: 'a4tech-krs-85-usb-keyboard',
+        description: 'Comfort key structure wired USB keyboard for home and office.',
+        sellingPrice: 750,
+        stock: 18,
+        categoryId: 'cat-acc',
+      };
+
+      expect(productCreateSchema.safeParse(noSkuBase).success).toBe(true);
+      const blankSku = productCreateSchema.safeParse({ ...noSkuBase, sku: '   ', barcode: '' });
+      expect(blankSku.success).toBe(true);
+      if (blankSku.success) {
+        expect(blankSku.data.sku).toBeNull();
+        expect(blankSku.data.barcode).toBeNull();
+      }
+
+      const { createProductAction, updateProductAction } = await import(
+        '@/app/admin/(dashboard)/products/actions'
+      );
+
+      mockTx.product.create.mockImplementationOnce(async ({ data }: any) => ({
+        id: 'prod-auto-sku',
+        name: data.name,
+        sku: data.sku,
+      }));
+
+      const createRes: any = await createProductAction(
+        makeFormData({
+          name: 'A4Tech KRS-85 USB Keyboard',
+          slug: 'a4tech-krs-85-usb-keyboard',
+          sku: '',
+          barcode: '',
+          categoryId: 'cat-1',
+          sellingPrice: '750',
+          stock: '18',
+          description: 'Comfort key structure wired USB keyboard for home and office.',
+          isActive: 'on',
+        })
+      );
+
+      expect(createRes.success).toBe(true);
+      const generatedSku = mockTx.product.create.mock.calls[0][0].data.sku;
+      expect(generatedSku).toMatch(/^TC-[A-Z0-9]{6}$/);
+
+      // Editing with blank SKU safely preserves existing SKU
+      mockPrisma.product.findUnique.mockResolvedValueOnce({
+        id: 'prod-auto-sku',
+        sku: generatedSku,
+        stock: 18,
+        images: [],
+      });
+
+      const updateRes: any = await updateProductAction(
+        'prod-auto-sku',
+        makeFormData({
+          name: 'A4Tech KRS-85 USB Keyboard',
+          slug: 'a4tech-krs-85-usb-keyboard',
+          sku: '',
+          barcode: '',
+          categoryId: 'cat-1',
+          sellingPrice: '780',
+          stock: '18',
+          description: 'Comfort key structure wired USB keyboard for home and office.',
+          isActive: 'on',
+        })
+      );
+
+      expect(updateRes).toEqual({ success: true, productId: 'prod-auto-sku' });
+      expect(mockTx.product.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ sku: generatedSku }),
+        })
+      );
+    });
+
     it('creates product without barcode and creates product with barcode via server action', async () => {
       const { createProductAction } = await import('@/app/admin/(dashboard)/products/actions');
 

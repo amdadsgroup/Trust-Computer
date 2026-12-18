@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 
 export interface DuplicateCheckInput {
   name: string;
-  sku: string;
+  sku?: string | null;
   slug?: string;
   barcode?: string | null;
   brandId?: string | null;

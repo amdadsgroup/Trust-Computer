@@ -107,10 +107,28 @@ function parseProductImagesFromFormData(formData: FormData): {
   };
 }
 
+function generateAutoSku(): string {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let suffix = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length; i++) {
+      suffix += alphabet[bytes[i] % alphabet.length];
+    }
+  } else {
+    for (let i = 0; i < 6; i++) {
+      suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+  }
+  return `TC-${suffix}`;
+}
+
 function parseProductFormData(formData: FormData, isUpdate = false) {
   const name = ((formData.get('name') as string) || '').trim();
   const slug = ((formData.get('slug') as string) || '').toLowerCase().trim();
-  const sku = ((formData.get('sku') as string) || '').trim();
+  const rawSku = formData.get('sku');
+  const sku = typeof rawSku === 'string' ? rawSku.trim() || null : null;
   const rawBarcode = formData.get('barcode');
   const barcode = typeof rawBarcode === 'string' ? rawBarcode.trim() || null : null;
   const description = ((formData.get('description') as string) || '').trim();
@@ -186,7 +204,7 @@ function parseProductFormData(formData: FormData, isUpdate = false) {
 
 async function checkDuplicateSkuOrSlugSupabase(
   sb: NonNullable<ReturnType<typeof createAdminClient>>,
-  sku: string,
+  sku: string | null,
   slug: string,
   excludeProductId?: string
 ): Promise<{
@@ -194,37 +212,54 @@ async function checkDuplicateSkuOrSlugSupabase(
   skuMatch?: any;
   slugMatch?: any;
 }> {
-  let skuQuery = sb
-    .from('products')
-    .select('id, name, sku, slug, barcode, sellingPrice, stock, isActive')
-    .eq('sku', sku);
   let slugQuery = sb
     .from('products')
     .select('id, name, sku, slug, barcode, sellingPrice, stock, isActive')
     .eq('slug', slug);
 
   if (excludeProductId) {
-    skuQuery = skuQuery.neq('id', excludeProductId);
     slugQuery = slugQuery.neq('id', excludeProductId);
   }
 
-  const [skuRes, slugRes] = await Promise.all([
-    skuQuery.limit(1).maybeSingle(),
-    slugQuery.limit(1).maybeSingle(),
-  ]);
+  let skuRes: { data: any; error: any } = { data: null, error: null };
+  if (sku) {
+    let skuQuery = sb
+      .from('products')
+      .select('id, name, sku, slug, barcode, sellingPrice, stock, isActive')
+      .eq('sku', sku);
+    if (excludeProductId) {
+      skuQuery = skuQuery.neq('id', excludeProductId);
+    }
+    const [resolvedSku, resolvedSlug] = await Promise.all([
+      skuQuery.limit(1).maybeSingle(),
+      slugQuery.limit(1).maybeSingle(),
+    ]);
+    skuRes = resolvedSku;
+    if (skuRes.error) throw new Error(skuRes.error.message);
+    if (resolvedSlug.error) throw new Error(resolvedSlug.error.message);
 
-  if (skuRes.error) throw new Error(skuRes.error.message);
+    const suffix = excludeProductId ? ' by another product.' : '. Please enter a unique SKU.';
+    const slugSuffix = excludeProductId ? ' by another product.' : '. Please enter a unique slug.';
+
+    if (skuRes.data) {
+      return {
+        error: `This SKU (${sku}) is already in use${suffix}`,
+        skuMatch: skuRes.data,
+      };
+    }
+    if (resolvedSlug.data) {
+      return {
+        error: `This URL slug (${slug}) is already in use${slugSuffix}`,
+        slugMatch: resolvedSlug.data,
+      };
+    }
+    return { error: null };
+  }
+
+  const slugRes = await slugQuery.limit(1).maybeSingle();
   if (slugRes.error) throw new Error(slugRes.error.message);
 
-  const suffix = excludeProductId ? ' by another product.' : '. Please enter a unique SKU.';
   const slugSuffix = excludeProductId ? ' by another product.' : '. Please enter a unique slug.';
-
-  if (skuRes.data) {
-    return {
-      error: `This SKU (${sku}) is already in use${suffix}`,
-      skuMatch: skuRes.data,
-    };
-  }
   if (slugRes.data) {
     return {
       error: `This URL slug (${slug}) is already in use${slugSuffix}`,
@@ -237,13 +272,13 @@ async function checkDuplicateSkuOrSlugSupabase(
 function buildFallbackDuplicateMatch(
   raw: any,
   reason: string,
-  fallbackInput: { name: string; sku: string; slug: string },
+  fallbackInput: { name: string; sku: string | null; slug: string },
   flags: { isExactSku: boolean; isExactSlug: boolean }
 ): DuplicateProductMatch {
   return {
     id: raw.id,
     name: raw.name || fallbackInput.name,
-    sku: raw.sku || fallbackInput.sku,
+    sku: raw.sku || fallbackInput.sku || '',
     slug: raw.slug || fallbackInput.slug,
     barcode: raw.barcode ?? null,
     sellingPrice: Number(raw.sellingPrice ?? 0),
@@ -265,7 +300,7 @@ function buildFallbackDuplicateMatch(
 export async function checkDuplicateProductAction(
   input: {
     name: string;
-    sku: string;
+    sku?: string | null;
     slug?: string;
     barcode?: string | null;
     brandId?: string | null;
@@ -329,11 +364,12 @@ export async function createProductAction(formData: FormData) {
   } = data;
 
   let effectiveSlug = data.slug;
+  const userProvidedSku = sku;
 
   // 1. Server-side potential duplicate check before saving
   const potentialDuplicates = await findPotentialDuplicateProducts({
     name,
-    sku,
+    sku: userProvidedSku,
     slug: effectiveSlug,
     barcode,
     brandId,
@@ -341,10 +377,12 @@ export async function createProductAction(formData: FormData) {
   });
 
   if (potentialDuplicates.length > 0) {
-    const exactSkuMatch = potentialDuplicates.find((d) => d.isExactSku);
+    const exactSkuMatch = userProvidedSku
+      ? potentialDuplicates.find((d) => d.isExactSku)
+      : undefined;
     if (exactSkuMatch) {
       return {
-        error: `This SKU (${sku}) is already in use. Please enter a unique SKU.`,
+        error: `This SKU (${userProvidedSku}) is already in use. Please enter a unique SKU.`,
         duplicateWarning: true,
         hasExactSkuConflict: true,
         duplicates: potentialDuplicates,
@@ -360,14 +398,22 @@ export async function createProductAction(formData: FormData) {
     }
   }
 
+  // Resolve final SKU: keep admin-entered SKU or auto-generate a concise unique store SKU
+  const finalSku = userProvidedSku || generateAutoSku();
+
   try {
     let product: { id: string; name: string; sku: string } | null = null;
     let validUserId: string | null = null;
 
     try {
-      // Check duplicate SKU or Slug in Prisma
+      // Check duplicate SKU (only if user entered one) or Slug in Prisma
       const existing = await prisma.product.findFirst({
-        where: { OR: [{ sku }, { slug: effectiveSlug }] },
+        where: {
+          OR: [
+            ...(userProvidedSku ? [{ sku: userProvidedSku }] : []),
+            { slug: effectiveSlug },
+          ],
+        },
         include: {
           brand: { select: { name: true } },
           category: { select: { name: true } },
@@ -376,9 +422,9 @@ export async function createProductAction(formData: FormData) {
       });
 
       if (existing) {
-        if (existing.sku.toLowerCase() === sku.toLowerCase()) {
+        if (userProvidedSku && existing.sku.toLowerCase() === userProvidedSku.toLowerCase()) {
           return {
-            error: `This SKU (${sku}) is already in use. Please enter a unique SKU.`,
+            error: `This SKU (${userProvidedSku}) is already in use. Please enter a unique SKU.`,
             duplicateWarning: true,
             hasExactSkuConflict: true,
             duplicates:
@@ -388,7 +434,7 @@ export async function createProductAction(formData: FormData) {
                     buildFallbackDuplicateMatch(
                       existing,
                       'Exact SKU match',
-                      { name, sku, slug: effectiveSlug },
+                      { name, sku: userProvidedSku, slug: effectiveSlug },
                       { isExactSku: true, isExactSlug: existing.slug === effectiveSlug }
                     ),
                   ],
@@ -408,14 +454,14 @@ export async function createProductAction(formData: FormData) {
                       buildFallbackDuplicateMatch(
                         existing,
                         'Identical URL slug',
-                        { name, sku, slug: effectiveSlug },
+                        { name, sku: userProvidedSku, slug: effectiveSlug },
                         { isExactSku: false, isExactSlug: true }
                       ),
                     ],
             };
           }
           // Admin confirmed continuing with genuinely different product — auto-disambiguate slug
-          const skuSuffix = sku
+          const skuSuffix = finalSku
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '')
@@ -443,7 +489,7 @@ export async function createProductAction(formData: FormData) {
           data: {
             name,
             slug: effectiveSlug,
-            sku,
+            sku: finalSku,
             barcode,
             description,
             sellingPrice,
@@ -493,7 +539,7 @@ export async function createProductAction(formData: FormData) {
       const sb = createAdminClient();
       if (!sb) throw prismaErr;
 
-      const dupCheck = await checkDuplicateSkuOrSlugSupabase(sb, sku, effectiveSlug);
+      const dupCheck = await checkDuplicateSkuOrSlugSupabase(sb, userProvidedSku, effectiveSlug);
       if (dupCheck.skuMatch) {
         return {
           error: dupCheck.error!,
@@ -506,7 +552,7 @@ export async function createProductAction(formData: FormData) {
                   buildFallbackDuplicateMatch(
                     dupCheck.skuMatch,
                     'Exact SKU match',
-                    { name, sku, slug: effectiveSlug },
+                    { name, sku: userProvidedSku, slug: effectiveSlug },
                     { isExactSku: true, isExactSlug: false }
                   ),
                 ],
@@ -526,13 +572,13 @@ export async function createProductAction(formData: FormData) {
                     buildFallbackDuplicateMatch(
                       dupCheck.slugMatch,
                       'Identical URL slug',
-                      { name, sku, slug: effectiveSlug },
+                      { name, sku: userProvidedSku, slug: effectiveSlug },
                       { isExactSku: false, isExactSlug: true }
                     ),
                   ],
           };
         }
-        const skuSuffix = sku
+        const skuSuffix = finalSku
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-+|-+$/g, '')
@@ -556,7 +602,7 @@ export async function createProductAction(formData: FormData) {
           id: productId,
           name,
           slug: effectiveSlug,
-          sku,
+          sku: finalSku,
           barcode,
           description,
           sellingPrice,
@@ -579,7 +625,7 @@ export async function createProductAction(formData: FormData) {
 
       if (prodErr || !createdProd) {
         if (prodErr?.code === '23505') {
-          return { error: `A product with SKU "${sku}" or slug "${effectiveSlug}" already exists.` };
+          return { error: `A product with SKU "${finalSku}" or slug "${effectiveSlug}" already exists.` };
         }
         throw new Error(prodErr?.message || 'Failed to create product.');
       }
@@ -763,6 +809,7 @@ export async function updateProductAction(productId: string, formData: FormData)
   try {
     let validUserId: string | null = null;
     let newStockVal = 0;
+    let effectiveUpdateSku = sku || '';
 
     try {
       const current = await prisma.product.findUnique({
@@ -774,16 +821,18 @@ export async function updateProductAction(productId: string, formData: FormData)
         return { error: 'Product not found.' };
       }
 
+      effectiveUpdateSku = sku || current.sku || generateAutoSku();
+
       const duplicate = await prisma.product.findFirst({
         where: {
           id: { not: productId },
-          OR: [{ sku }, { slug }],
+          OR: [{ sku: effectiveUpdateSku }, { slug }],
         },
       });
 
       if (duplicate) {
-        if (duplicate.sku === sku) {
-          return { error: `This SKU (${sku}) is already in use by another product.` };
+        if (duplicate.sku === effectiveUpdateSku) {
+          return { error: `This SKU (${effectiveUpdateSku}) is already in use by another product.` };
         }
         if (duplicate.slug === slug) {
           return { error: `This URL slug (${slug}) is already in use by another product.` };
@@ -894,7 +943,7 @@ export async function updateProductAction(productId: string, formData: FormData)
           data: {
             name,
             slug,
-            sku,
+            sku: effectiveUpdateSku,
             barcode,
             description,
             sellingPrice,
@@ -919,7 +968,7 @@ export async function updateProductAction(productId: string, formData: FormData)
 
       const { data: current, error: fetchErr } = await sb
         .from('products')
-        .select('id, stock, images:product_images(id, url, altText, isPrimary, sortOrder)')
+        .select('id, sku, stock, images:product_images(id, url, altText, isPrimary, sortOrder)')
         .eq('id', productId)
         .maybeSingle();
 
@@ -928,7 +977,14 @@ export async function updateProductAction(productId: string, formData: FormData)
         return { error: 'Product not found.' };
       }
 
-      const dupCheck = await checkDuplicateSkuOrSlugSupabase(sb, sku, slug, productId);
+      effectiveUpdateSku = sku || current.sku || generateAutoSku();
+
+      const dupCheck = await checkDuplicateSkuOrSlugSupabase(
+        sb,
+        sku ? effectiveUpdateSku : null,
+        slug,
+        productId
+      );
       if (dupCheck.error) {
         return { error: dupCheck.error };
       }
@@ -947,7 +1003,7 @@ export async function updateProductAction(productId: string, formData: FormData)
         .update({
           name,
           slug,
-          sku,
+          sku: effectiveUpdateSku,
           barcode,
           description,
           sellingPrice,
@@ -1065,7 +1121,7 @@ export async function updateProductAction(productId: string, formData: FormData)
       entityId: productId,
       details: {
         name,
-        sku,
+        sku: effectiveUpdateSku,
         barcode,
         price: sellingPrice,
         stock: newStockVal,

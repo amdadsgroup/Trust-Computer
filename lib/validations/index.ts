@@ -45,7 +45,15 @@ export const productCreateSchema = z.object({
     .string()
     .min(2, 'Slug must be at least 2 characters')
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lower-case alphanumeric with dashes'),
-  sku: z.string().min(3, 'SKU must be at least 3 characters'),
+  sku: z.preprocess(
+    (val) => (typeof val === 'string' ? val.trim() || null : val ?? null),
+    z
+      .string()
+      .min(2, 'SKU must be at least 2 characters when provided')
+      .max(100, 'SKU cannot exceed 100 characters')
+      .nullable()
+      .optional()
+  ),
   barcode: z.preprocess(
     (val) => (typeof val === 'string' ? val.trim() || null : val ?? null),
     z.string().max(100, 'Barcode cannot exceed 100 characters').nullable().optional()
