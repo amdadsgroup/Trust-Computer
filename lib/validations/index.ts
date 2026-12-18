@@ -69,7 +69,7 @@ export const productCreateSchema = z.object({
   warrantyInfo: z.string().optional().nullable(),
   categoryId: z.string().min(1, 'Category is required'),
   brandId: z.string().optional().nullable(),
-  images: z.array(productImageSchema).default([]),
+  images: z.array(productImageSchema).max(3, 'Maximum of 3 images allowed per product').default([]),
   specifications: z.array(productSpecificationSchema).default([]),
   variants: z.array(productVariantSchema).default([]),
 });
