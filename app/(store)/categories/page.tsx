@@ -42,13 +42,23 @@ function getCategoryIconAndStyle(slug: string, name: string) {
   const s = slug.toLowerCase();
   const n = name.toLowerCase();
 
-  // 1. Laptop & Computer
-  if (s.includes('laptop') || s.includes('computer') || s.includes('desktop') || n.includes('laptop') || n.includes('computer')) {
+  // 1. Laptop
+  if (s.includes('laptop') || n.includes('laptop')) {
     return {
       icon: <Laptop className="w-7 h-7 text-brand-600" />,
       bg: 'bg-blue-50 border-blue-100 group-hover:border-blue-300',
       badge: 'bg-blue-100 text-blue-700',
       accent: 'from-blue-500/10 to-transparent',
+    };
+  }
+
+  // 1b. Computer / Desktop
+  if (s === 'computer' || s.includes('desktop') || n === 'computer') {
+    return {
+      icon: <Cpu className="w-7 h-7 text-sky-600" />,
+      bg: 'bg-sky-50 border-sky-100 group-hover:border-sky-300',
+      badge: 'bg-sky-100 text-sky-700',
+      accent: 'from-sky-500/10 to-transparent',
     };
   }
 
@@ -166,9 +176,16 @@ export default async function CategoriesPage() {
     categories = [
       {
         id: '1',
-        name: 'Laptop & Computer',
-        slug: 'laptop-computer',
-        description: 'Brand new official laptops, desktop systems, processors, motherboards, RAM and PC components in Moulvibazar.',
+        name: 'Laptop',
+        slug: 'laptop',
+        description: 'Brand new official laptops and notebooks for students, professionals, and businesses.',
+        _count: { products: 0 },
+      },
+      {
+        id: '1b',
+        name: 'Computer',
+        slug: 'computer',
+        description: 'Desktop computers, custom PC builds, processors, motherboards, RAM, and core PC components.',
         _count: { products: 0 },
       },
       {

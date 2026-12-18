@@ -395,7 +395,8 @@ describe('Cloudflare Workers Supabase REST Fallback for Products & Helpers', () 
     const categories = await getAdminCategories();
 
     expect(categories.some((c) => c.id === 'cat-router-id' && c.name === 'Router')).toBe(true);
-    expect(categories.some((c) => c.slug === 'laptop-computer')).toBe(true);
+    expect(categories.some((c) => c.slug === 'laptop')).toBe(true);
+    expect(categories.some((c) => c.slug === 'computer')).toBe(true);
   });
 
   it('categories, inventory, coupons, payments, and settings actions work via Supabase REST fallback', async () => {

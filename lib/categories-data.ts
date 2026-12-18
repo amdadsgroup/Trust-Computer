@@ -9,19 +9,27 @@ export interface StoreCategoryItem {
 
 export const DEFAULT_CATEGORIES: StoreCategoryItem[] = [
   {
-    id: '812fb860-ff77-41e8-9b54-e71f445d7ce8',
-    name: 'Laptop & Computer',
-    slug: 'laptop-computer',
-    description: 'Brand new laptops, desktop computers, all-in-one PCs and computing solutions with official warranty in Moulvibazar.',
+    id: 'b273916f-d528-4e12-8631-d0d62bf44d28',
+    name: 'Laptop',
+    slug: 'laptop',
+    description: 'Genuine brand laptops and notebooks for students, professionals, and businesses with official warranty.',
     sortOrder: 1,
     icon: '💻',
+  },
+  {
+    id: '9e2c4a10-6b4d-4f8a-9c31-2d7f8e1a5b60',
+    name: 'Computer',
+    slug: 'computer',
+    description: 'Desktop computers, custom PC builds, workstations, and core PC components with official warranty.',
+    sortOrder: 2,
+    icon: '🖥️',
   },
   {
     id: 'ba548f51-c7b9-4b01-8f46-bbffb934b2a5',
     name: 'Monitor',
     slug: 'monitor',
     description: 'Full HD, 2K and 4K monitors with Eye Care technology, gaming displays and office screens with HDMI/VGA connectivity.',
-    sortOrder: 2,
+    sortOrder: 3,
     icon: '🖥️',
   },
   {
@@ -29,7 +37,7 @@ export const DEFAULT_CATEGORIES: StoreCategoryItem[] = [
     name: 'Gaming',
     slug: 'gaming',
     description: 'Gaming PCs, gaming laptops, graphics cards, RGB peripherals, gaming chairs and high-performance gaming gear.',
-    sortOrder: 3,
+    sortOrder: 4,
     icon: '🎮',
   },
   {
@@ -37,7 +45,7 @@ export const DEFAULT_CATEGORIES: StoreCategoryItem[] = [
     name: 'Computer Accessories',
     slug: 'computer-accessories',
     description: 'Keyboards, mouse, headphones, webcams, USB hubs, cables, cooling pads and essential computer accessories.',
-    sortOrder: 4,
+    sortOrder: 5,
     icon: '🖱️',
   },
   {
@@ -45,7 +53,7 @@ export const DEFAULT_CATEGORIES: StoreCategoryItem[] = [
     name: 'CCTV & Security',
     slug: 'cctv-security',
     description: 'IP cameras, HD analog cameras, DVRs, NVRs, surveillance hard drives and complete CCTV security systems.',
-    sortOrder: 5,
+    sortOrder: 6,
     icon: '📹',
   },
   {
@@ -53,7 +61,7 @@ export const DEFAULT_CATEGORIES: StoreCategoryItem[] = [
     name: 'Networking',
     slug: 'networking',
     description: 'Wi-Fi routers, network switches, access points, Cat6 cables, fiber connectors and networking infrastructure.',
-    sortOrder: 6,
+    sortOrder: 7,
     icon: '📡',
   },
   {
@@ -61,7 +69,7 @@ export const DEFAULT_CATEGORIES: StoreCategoryItem[] = [
     name: 'Power & Electronics',
     slug: 'power-electronics',
     description: 'UPS, IPS, voltage stabilizers, power strips, solar solutions and electronic components.',
-    sortOrder: 7,
+    sortOrder: 8,
     icon: '🔌',
   },
 ];

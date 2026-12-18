@@ -57,7 +57,8 @@ export const getCachedCategoryCounts = edgeCache(
       return {
         total: 11,
         counts: {
-          'laptop-computer': 5,
+          laptop: 5,
+          computer: 0,
           monitor: 3,
           gaming: 0,
           'computer-accessories': 0,

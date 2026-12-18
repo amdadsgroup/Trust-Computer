@@ -135,8 +135,13 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2 text-sm text-slate-400">
               <li>
-                <Link href="/categories/laptop-computer" className="hover:text-white transition">
-                  {t('cat.laptop_computer', 'Laptop & Computer')}
+                <Link href="/categories/laptop" className="hover:text-white transition">
+                  {t('cat.laptop', 'Laptop')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/categories/computer" className="hover:text-white transition">
+                  {t('cat.computer', 'Computer')}
                 </Link>
               </li>
               <li>

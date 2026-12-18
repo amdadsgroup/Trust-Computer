@@ -129,12 +129,21 @@ export default function MobileSearchModal({ isOpen, onClose }: MobileSearchModal
           <div className="grid grid-cols-2 gap-2 text-xs">
             <button
               onClick={() => {
-                router.push('/categories/laptop-computer');
+                router.push('/categories/laptop');
                 onClose();
               }}
               className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left font-semibold text-slate-200"
             >
-              💻 Laptop & Computer
+              💻 Laptop
+            </button>
+            <button
+              onClick={() => {
+                router.push('/categories/computer');
+                onClose();
+              }}
+              className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left font-semibold text-slate-200"
+            >
+              🖥️ Computer
             </button>
             <button
               onClick={() => {

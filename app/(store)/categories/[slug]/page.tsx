@@ -88,10 +88,13 @@ interface CategoryPageProps {
 }
 
 const SLUG_ALIASES: Record<string, { canonical: string; name: string; seoTitle?: string }> = {
-  'desktop-components': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Desktop PCs & Components' },
-  'laptops-notebooks': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks' },
-  'laptops': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks' },
-  'laptop': { canonical: 'laptop-computer', name: 'Laptop & Computer', seoTitle: 'Laptops & Notebooks' },
+  'desktop-components': { canonical: 'computer', name: 'Computer', seoTitle: 'Desktop PCs & Components' },
+  'desktop': { canonical: 'computer', name: 'Computer', seoTitle: 'Desktop Computers & Custom Builds' },
+  'desktops': { canonical: 'computer', name: 'Computer', seoTitle: 'Desktop Computers & Custom Builds' },
+  'computers': { canonical: 'computer', name: 'Computer', seoTitle: 'Desktop Computers & PC Components' },
+  'laptops-notebooks': { canonical: 'laptop', name: 'Laptop', seoTitle: 'Laptops & Notebooks' },
+  'laptops': { canonical: 'laptop', name: 'Laptop', seoTitle: 'Laptops & Notebooks' },
+  'laptop-computer': { canonical: 'laptop', name: 'Laptop', seoTitle: 'Laptops & Notebooks' },
   'cctv-surveillance': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV & Surveillance Systems' },
   'cctv-camera': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV Cameras & Recorders' },
   'cctv': { canonical: 'cctv-security', name: 'CCTV & Security', seoTitle: 'CCTV & Security Systems' },
@@ -105,13 +108,15 @@ const SLUG_ALIASES: Record<string, { canonical: string; name: string; seoTitle?:
 };
 
 const DEFAULT_CATEGORY_SLUGS = [
-  'laptop-computer',
+  'laptop',
+  'computer',
   'monitor',
   'gaming',
   'computer-accessories',
   'cctv-security',
   'networking',
   'power-electronics',
+  'laptop-computer',
   'desktop-components',
   'laptops-notebooks',
   'laptops',
@@ -148,8 +153,10 @@ export async function generateMetadata({ params }: CategoryPageProps) {
 
   let seoTitle = alias?.seoTitle;
   if (!seoTitle) {
-    if (slugLower === 'laptop-computer') {
-      seoTitle = 'Laptops & Desktop Computers';
+    if (slugLower === 'laptop') {
+      seoTitle = 'Laptops & Notebooks';
+    } else if (slugLower === 'computer') {
+      seoTitle = 'Desktop Computers & PC Components';
     } else if (slugLower === 'cctv-security') {
       seoTitle = 'CCTV & Security Systems';
     } else if (slugLower === 'computer-accessories') {

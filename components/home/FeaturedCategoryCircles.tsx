@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   Laptop,
+  Cpu,
   Monitor,
   Gamepad2,
   Keyboard,
@@ -11,7 +12,8 @@ import {
 } from 'lucide-react';
 
 const categories = [
-  { name: 'Laptop & Computer', slug: 'laptop-computer', icon: <Laptop className="w-6 h-6 text-brand-600" /> },
+  { name: 'Laptop', slug: 'laptop', icon: <Laptop className="w-6 h-6 text-brand-600" /> },
+  { name: 'Computer', slug: 'computer', icon: <Cpu className="w-6 h-6 text-sky-600" /> },
   { name: 'Monitor', slug: 'monitor', icon: <Monitor className="w-6 h-6 text-indigo-600" /> },
   { name: 'Gaming', slug: 'gaming', icon: <Gamepad2 className="w-6 h-6 text-rose-600" /> },
   { name: 'Computer Accessories', slug: 'computer-accessories', icon: <Keyboard className="w-6 h-6 text-sky-600" /> },
@@ -32,7 +34,7 @@ export default function FeaturedCategoryCircles() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4">
         {categories.map((cat, idx) => (
           <Link
             key={idx}

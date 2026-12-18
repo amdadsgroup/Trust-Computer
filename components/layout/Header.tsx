@@ -19,6 +19,7 @@ import {
   Gift,
   Boxes,
   Laptop,
+  Cpu,
   Monitor,
   Gamepad2,
   Keyboard,
@@ -60,7 +61,8 @@ export default function Header({ initialCategoryCounts }: { initialCategoryCount
     () => initialCategoryCounts || clientCategoryCountsCache || {
       total: 11,
       counts: {
-        'laptop-computer': 5,
+        laptop: 5,
+        computer: 0,
         monitor: 3,
         gaming: 0,
         'computer-accessories': 0,
@@ -127,14 +129,24 @@ export default function Header({ initialCategoryCounts }: { initialCategoryCount
       count: catCounts.total ?? 0,
     },
     {
-      slug: 'laptop-computer',
-      key: 'cat.laptop_computer',
-      name: t('cat.laptop_computer', 'Laptop & Computer'),
-      href: '/categories/laptop-computer',
+      slug: 'laptop',
+      key: 'cat.laptop',
+      name: t('cat.laptop', 'Laptop'),
+      href: '/categories/laptop',
       icon: (active: boolean) => (
         <Laptop className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-indigo-600'}`} />
       ),
-      count: catCounts.counts['laptop-computer'] ?? 0,
+      count: catCounts.counts['laptop'] ?? 0,
+    },
+    {
+      slug: 'computer',
+      key: 'cat.computer',
+      name: t('cat.computer', 'Computer'),
+      href: '/categories/computer',
+      icon: (active: boolean) => (
+        <Cpu className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-sky-600'}`} />
+      ),
+      count: catCounts.counts['computer'] ?? 0,
     },
     {
       slug: 'monitor',

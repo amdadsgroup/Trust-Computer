@@ -337,7 +337,7 @@ export default async function MoulvibazarLandingPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {/* 1. Laptops */}
           <Link
-            href="/categories/laptop-computer"
+            href="/categories/laptop"
             className="group bg-white p-6 rounded-3xl border border-slate-200 hover:border-blue-400 shadow-xs hover:shadow-md transition space-y-3 flex flex-col justify-between"
           >
             <div className="space-y-3">
@@ -359,7 +359,7 @@ export default async function MoulvibazarLandingPage() {
 
           {/* 2. Desktop Computers */}
           <Link
-            href="/categories/laptop-computer"
+            href="/categories/computer"
             className="group bg-white p-6 rounded-3xl border border-slate-200 hover:border-blue-400 shadow-xs hover:shadow-md transition space-y-3 flex flex-col justify-between"
           >
             <div className="space-y-3">

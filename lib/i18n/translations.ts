@@ -96,7 +96,9 @@ export const translations: Translations = {
     bn: 'ভাষা',
   },
 
-  // 7 Official Categories for Trust Computer
+  // Official Categories for Trust Computer
+  'cat.laptop': { en: 'Laptop', bn: 'ল্যাপটপ' },
+  'cat.computer': { en: 'Computer', bn: 'কম্পিউটার' },
   'cat.laptop_computer': { en: 'Laptop & Computer', bn: 'ল্যাপটপ ও কম্পিউটার' },
   'cat.monitor': { en: 'Monitor', bn: 'মনিটর' },
   'cat.gaming': { en: 'Gaming', bn: 'গেমিং' },
@@ -107,8 +109,7 @@ export const translations: Translations = {
 
   // Compatibility aliases
   'cat.security': { en: 'CCTV & Security', bn: 'সিসিটিভি ও সিকিউরিটি' },
-  'cat.desktop': { en: 'Laptop & Computer', bn: 'ল্যাপটপ ও কম্পিউটার' },
-  'cat.laptop': { en: 'Laptop & Computer', bn: 'ল্যাপটপ ও কম্পিউটার' },
+  'cat.desktop': { en: 'Computer', bn: 'কম্পিউটার' },
 
   // Product Card & Catalog
   'product.add_to_cart': {
