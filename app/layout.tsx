@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import dynamic from 'next/dynamic';
-import { Inter } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -17,14 +16,6 @@ const CartDrawer = dynamic(() => import('@/components/cart/CartDrawer'), {
 const NavigationProgress = dynamic(() => import('@/components/ui/NavigationProgress'), {
   ssr: false,
 });
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-inter',
-  weight: ['400', '600', '700', '800'],
-});
-
 
 export const viewport: Viewport = {
   themeColor: '#2A3B97',
@@ -108,11 +99,17 @@ export default async function RootLayout({
   ];
 
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en">
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"
+        />
         <JsonLd data={globalSchemas} />
       </head>
-      <body className={`${inter.className} antialiased min-h-screen flex flex-col bg-slate-50 text-slate-900 touch-manipulation`}>
+      <body className="font-sans antialiased min-h-screen flex flex-col bg-slate-50 text-slate-900 touch-manipulation">
         <LanguageProvider>
           <ToastProvider>
             <WishlistProvider>
